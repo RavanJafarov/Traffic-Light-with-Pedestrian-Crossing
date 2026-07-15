@@ -1,0 +1,57 @@
+from pyfirmata import Arduino, util
+import time
+
+board = Arduino('COM3')
+it = util.Iterator(board)
+it.start()
+
+pedestrian_btn = board.get_pin('d:2:i')
+red1, yellow1, green1 = 10, 9, 8
+red2, yellow2, green2 = 13, 12, 11
+
+def clear_all():
+    for pin in [red1, yellow1, green1, red2, yellow2, green2]:
+        board.digital[pin].write(0)
+
+def all_red():
+    clear_all()
+    board.digital[red1].write(1)
+    board.digital[red2].write(1)
+    time.sleep(3)
+
+try:
+    while True:
+        # Check for pedestrian crossing before each phase
+        if pedestrian_btn.read() == 1:
+            all_red()
+            continue
+
+        # Normal cycle
+        clear_all()
+        board.digital[yellow1].write(1); board.digital[yellow2].write(1)
+        time.sleep(3)
+
+        if pedestrian_btn.read() == 1:
+            all_red(); continue
+
+        clear_all()
+        board.digital[red1].write(1); board.digital[green2].write(1)
+        time.sleep(6)
+
+        if pedestrian_btn.read() == 1:
+            all_red(); continue
+
+        clear_all()
+        board.digital[yellow1].write(1); board.digital[yellow2].write(1)
+        time.sleep(3)
+
+        if pedestrian_btn.read() == 1:
+            all_red(); continue
+
+        clear_all()
+        board.digital[green1].write(1); board.digital[red2].write(1)
+        time.sleep(6)
+
+except KeyboardInterrupt:
+    clear_all()
+    board.exit()
